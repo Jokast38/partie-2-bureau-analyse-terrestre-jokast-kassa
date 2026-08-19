@@ -386,3 +386,33 @@ tant que ca. En revanche `triangle` (37.5% -> 13.8%) et `circle` (17.5% ->
 (triangle 34.5%, circle 8.5%) — plus le mot fuit dans le texte, plus la
 chute apres masquage est importante. Le score de 13.2% (contre un hasard a
 ~5% pour 20 classes) est le score "honnete" du modele, sans raccourci lexical.
+
+### Phase 9 - Interpretabilite (3 exemples)
+
+Script: `scripts/phase9_interpretability.py`. Modele reentraine sur le texte
+masque (Phase 8), attribution par **gradient x input** sur les embeddings.
+Figure: `figures/phase9_attribution.png`.
+
+**1. Exemple correct (marge forte, softmax top1=100%)**: *"King dome sized
+saucer"* — vrai=`disk`, predit=`disk`. Le mot `sized` porte l'essentiel de
+l'attribution positive, `king` aussi. C'est un signal fragile: le modele ne
+s'appuie pas sur un mot visuellement descriptif de la forme mais sur des
+mots de contexte qui co-occurrent statistiquement avec `disk` dans le
+sous-echantillon d'entrainement — la confiance elevee masque un raisonnement
+peu robuste.
+
+**2. Exemple faux**: *"large [MASK] of [MASK] spotted 06/26/05 in southeast
+texas skies over 1 hour duration"* — vrai=`flash`, predit=`disk` (25% vs
+20%, tres proche). Les deux mots qui auraient pu etre discriminants sont
+masques ([MASK], car ils contenaient le radical d'une forme differente ou
+homonyme), le modele s'appuie alors sur des mots peu informatifs
+(`southeast`, `over`, la date) — l'erreur s'explique directement par la
+perte d'information du masquage, un cout attendu de la correction du
+raccourci de la Phase 8.
+
+**3. Exemple hesitant (marge quasi nulle, 31% vs 31%)**: *"Item floationg
+over statuette in NY"* — vrai=`oval`, predit=`triangle`. Le commentaire est
+tres court et ne contient aucun descripteur de forme explicite (fautes de
+frappe incluses: "floationg"); le modele hesite legitimement entre deux
+classes car le texte source ne contient simplement pas assez de signal —
+c'est le cas le plus honnete d'incertitude du modele.
