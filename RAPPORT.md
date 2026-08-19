@@ -144,3 +144,45 @@ avoir de piege evident sur un jeu de 8 exemples). Voir courbe de loss:
 `figures/phase2_overfit_loss.png`. Les 8 predictions correspondent
 exactement aux 8 verites (triangle, sphere, disk, cigar, light, fireball,
 diamond, oval).
+
+### Phase 3 - Dataset, modele PyTorch, baseline sklearn, dummy
+
+Script: `scripts/phase3_dataset_and_baselines.py`.
+
+**Regles de nettoyage (documentees dans le script)**:
+1. Drop des lignes `shape` nulle (2922 lignes).
+2. Drop des categories poubelle `unknown` (6319) et `other` (6247) — pas de
+   vraie information de forme.
+3. Fusion de doublons semantiques : `round` -> `circle`, `changed` -> `changing`.
+4. Drop des lignes sans commentaire exploitable (vide/NaN).
+5. Drop des classes trop rares pour un split stratifie (<5 exemples):
+   `delta`(8 est garde, mais `crescent`(2), `pyramid`(1), `flare`(1),
+   `hexagon`(1), `dome`(1) sont exclues) — inapprenables de toute facon.
+
+Resultat: **73 177** lignes exploitables, **20** classes retenues (sur 29
+valeurs distinctes initiales).
+
+**Sous-echantillonnage CPU**: max **400 exemples/classe** (tirage aleatoire
+fixe, seed=0) -> **7440** lignes retenues sur 73177 disponibles, pour garder
+un entrainement de quelques secondes sur CPU tout en couvrant toutes les
+classes. Split train/val 80/20 stratifie (meme split pour les 3 methodes):
+**5952 train / 1488 val**.
+
+**Trois methodes comparees sur le meme split, memes classes**:
+
+| Methode | Accuracy | F1 macro |
+|---|---|---|
+| Dummy (classe majoritaire = `light`) | 5.4% | - |
+| LogisticRegression + TF-IDF (1-2 grams) | **46.2%** | 44.4% |
+| PyTorch bag-of-embeddings + MLP (25 epochs) | 33.0% | 31.3% |
+
+Les deux modeles battent largement le hasard (dummy=5.4%, hasard uniforme a
+20 classes ~5%). La regression logistique sur TF-IDF bat le modele PyTorch:
+attendu sur un aussi petit sous-echantillon (7440 lignes) — TF-IDF+logreg
+beneficie de features lineaires interpretables et bien regularisees, alors
+que les embeddings appris depuis zero ont besoin de plus de donnees pour
+converger vers un espace semantique aussi discriminant.
+
+Courbes train/val loss du modele PyTorch: `figures/phase3_loss_curves.png`
+(pas de divergence marquee train/val -> peu d'overfitting a cette echelle,
+coherent avec un modele encore sous-parametrise pour la tache).
