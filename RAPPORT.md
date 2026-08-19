@@ -416,3 +416,35 @@ tres court et ne contient aucun descripteur de forme explicite (fautes de
 frappe incluses: "floationg"); le modele hesite legitimement entre deux
 classes car le texte source ne contient simplement pas assez de signal —
 c'est le cas le plus honnete d'incertitude du modele.
+
+## Acte 3 - Attention faite main
+
+### Phase 10 - Self-attention mono-tete from scratch
+
+Script: `scripts/phase10_attention_from_scratch.py`. Implementation
+strictement a base d'operations tensorielles brutes: `linear_from_scratch`
+(matmul + biais), `softmax_from_scratch` (exp/sum stabilise), puis
+`scores = QK^T/sqrt(D)`, `attn = softmax(scores)`, `output = attn @ V`.
+Aucun `nn.MultiheadAttention` ni `scaled_dot_product_attention`.
+
+**Phrase test choisie** (anaphore claire): *"the object was silent and it
+moved slowly then it vanished behind the trees"* — le pronom `it` (positions
+5 et 9) renvoie a `object` (position 1).
+
+**Validations**:
+- Sommes des lignes de la matrice d'attention: exactement **1.000000**
+  (min=max=1.0) — softmax correctement normalise.
+- Forme de la sortie: `(14, 16)`, identique a l'entree `(14, 16)`.
+
+**Colonne la plus attendue par 'it'**: avec des poids **Q/K/V non
+entraines** (initialisation aleatoire), les deux occurrences de `it`
+portent leur attention maximale sur `and` (poids ~0.083, quasi-uniforme sur
+14 tokens = 1/14 = 0.071 — a peine au-dessus du hasard), et non sur
+`object`. Decision de documenter cet echec attendu plutot que de le
+masquer: **sans entrainement, il n'y a aucune raison structurelle** pour
+que l'attention capture la coreference anaphorique — ce comportement
+emerge uniquement via l'apprentissage des poids Q/K/V sur une tache
+supervisee (ou un pretraining), pas de la seule architecture. La mecanique
+(calcul, normalisation, formes) est neanmoins prouvee correcte.
+
+Figure: `figures/phase10_attention_matrix.png` (matrice 14x14 labellisee).
