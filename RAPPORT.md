@@ -346,3 +346,43 @@ taille 4 tres bruites, elles seront elles-memes de moins bonne qualite,
 et les predictions en batch=1 en heriteront indirectement.
 
 Figure: `figures/phase7_batchsize4.png`.
+
+### Phase 8 - Raccourci d'apprentissage (shortcut learning)
+
+Script: `scripts/phase8_shortcut_learning.py`.
+
+**Mesure du raccourci** (mot de la forme ecrit litteralement dans
+`comments`): **35.1%** des commentaires globalement. Par classe:
+**light: 75.0%**, **triangle: 34.5%**, **circle: 8.5%** (sur 400
+exemples/classe du sous-echantillon). Le modele de la Phase 3 a donc pu
+apprendre a "lire le mot" plutot qu'a comprendre la description.
+
+**Tentative ratee, documentee**: premiere version du masquage par
+expression reguliere `\bmot\b` (frontieres de mot strictes). Verification
+code apres masquage: **132 lignes contenaient encore le mot de la forme**
+(assertion `remaining == 0` a echoue volontairement, erreur laissee visible
+dans le processus de debug). Causes identifiees: variantes morphologiques
+non couvertes par `\b` (`coned`, `coneshape`, `circled`, `chevrons` colle a
+un chiffre comme `2Chevron` — `\b` ne coupe pas entre un chiffre et une
+lettre), et texte non-anglais (`CIGARRO` en espagnol pour `cigar`). Decision
+de correction: remplacement par un **masquage par radical** (4 premiers
+caracteres du mot + tout suffixe alphanumerique, `stem\w*`), plus agressif
+mais qui couvre ces variantes. Nouvelle verification: **0 ligne restante**.
+
+**Reentrainement train+eval sur texte masque** (meme archi/split que
+Phase 3):
+
+| | Overall | light | triangle | circle |
+|---|---|---|---|---|
+| Avant (texte original) | 33.0% | 10.0% | 37.5% | 17.5% |
+| Apres (mots masques) | **13.2%** | 10.0% | 13.8% | 6.2% |
+
+Chute de **19.8 points** d'accuracy globale apres suppression du raccourci.
+La classe `light` ne bouge pas (10.0% -> 10.0%): elle etait deja proche du
+hasard meme avec le mot visible, suggerant que pour cette classe tres
+generique ("light" est un terme fourre-tout), le mot lui-meme n'aidait pas
+tant que ca. En revanche `triangle` (37.5% -> 13.8%) et `circle` (17.5% ->
+6.2%) chutent fortement: coherent avec les taux de fuite mesures plus haut
+(triangle 34.5%, circle 8.5%) — plus le mot fuit dans le texte, plus la
+chute apres masquage est importante. Le score de 13.2% (contre un hasard a
+~5% pour 20 classes) est le score "honnete" du modele, sans raccourci lexical.
