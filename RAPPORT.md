@@ -625,3 +625,22 @@ trouvee" plutot que de citer un document non pertinent (aucune des 8
 questions test n'a declenche ce cas, tous les scores etant > 0.3).
 
 Resultats bruts: `figures/phase15_rag_results.json`.
+
+### Phase 16 - Compression (mesure baseline + decision AVANT optimisation)
+
+Script: `scripts/phase16a_baseline_before_compression.py` (execute et
+committe AVANT tout travail de quantization, cf Phase 16b ci-dessous).
+
+**Baseline mesuree (float32, modele Phase 14 "frozen")**:
+- Taille du checkpoint: **265.6 MB**.
+- Latence moyenne par batch de 8: **49.3 ms**.
+- Throughput: **162.2 exemples/s**.
+
+**Decision ecrite AVANT optimisation** (engagement pris ici, avant de
+lancer la quantization): la perte de score jugee acceptable est de **jusqu'a
+2 points d'accuracy absolue** (ex: 6.1% -> 4.1% resterait acceptable), car
+(1) le modele de la Phase 14 etait deja proche du hasard, sans marge de
+qualite significative a preserver, et (2) l'objectif ici est demonstratif
+(taille/latence), pas un gain de qualite produit. Criteres d'arret:
+la taille divisee par >=2 OU la perte d'accuracy > 2 points, au premier
+des deux evenements atteints.
