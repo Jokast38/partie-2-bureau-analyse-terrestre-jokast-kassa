@@ -507,3 +507,28 @@ de la matrice d'attention (T^2 float32) passerait de 1 Mo (T=512) a
 en temps qu'en memoire.
 
 Figure: `figures/phase12_timing.png`.
+
+### Phase 13 - Attention a 2 tetes
+
+Script: `scripts/phase13_multihead.py`. Deux tetes independantes (Q/K/V
+propres a chacune, poids differents), sorties concatenees puis recombinees
+par une projection lineaire `Wo` (comme dans un vrai multi-head attention),
+sortie finale de forme `(14, 16)` (identique a l'entree).
+
+**Mesure quantitative de desaccord**: distance de variation totale entre
+les 2 matrices d'attention (`|attn1 - attn2|.sum(dim=-1).mean() / 2`,
+bornee 0=identiques a 1=disjointes — normalisation standard car chaque
+ligne des matrices est une distribution de probabilite). Justification du
+choix: contrairement a une simple difference L2, cette metrique a une
+interpretation probabiliste directe (fraction de la masse de probabilite
+qui differe entre les deux distributions).
+
+**Resultats**:
+- 2 tetes independamment initialisees: desaccord = **0.0709**.
+- **Cas de controle**: 2 tetes avec la MEME graine d'initialisation (donc
+  memes poids Q/K/V) -> desaccord = **0.000000**, exactement nul. Ce
+  controle valide la metrique: elle detecte correctement l'absence de
+  difference quand il n'y en a pas, ce qui donne confiance dans la mesure
+  de 0.0709 pour les tetes reellement differentes.
+
+Figure (2 matrices d'attention cote a cote): `figures/phase13_multihead.png`.
