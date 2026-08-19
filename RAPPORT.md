@@ -116,3 +116,31 @@ comme `unknown`/`other`, cf Phase 3). Objectif: verifier si le texte
 descriptif seul permet de retrouver, au moins partiellement, la forme
 rapportee par le temoin — un signal que les statistiques agregees de la
 Phase 0 ne peuvent pas capturer.
+
+## Acte 2 - Detecteur de forme (comments -> shape)
+
+Verification des chiffres de l'enonce sur `shape`: **2922** valeurs nulles,
+**29** valeurs distinctes non-nulles (comptes exacts, coherents avec
+l'enonce). Categories poubelle: `unknown` (6319), `other` (6247). Doublons
+semantiques reperes: `round`(2)/`circle`(8453), `changed`(1)/`changing`(2140).
+
+### Phase 2 - Test de sanite (overfit sur 8 exemples)
+
+Script: `scripts/phase2_overfit_sanity.py`.
+
+**Architecture choisie**: *bag-of-embeddings + MLP* — une couche
+`nn.Embedding` (padding inclus) suivie d'un **mean-pooling** sur les tokens
+puis un petit MLP (Linear-ReLU-Linear) vers les classes. Justification: pas
+de GPU disponible, les commentaires sont courts (quelques dizaines de mots),
+un simple sac de mots appris est deja suffisant pour tester la capacite de
+memorisation et sert de baseline neuronale pour la Phase 3 (plus rapide
+qu'un Transformer, plus expressif qu'un simple TF-IDF+regression puisque les
+embeddings sont appris).
+
+**Resultat**: convergence en **47 iterations** (Adam, lr=0.01) jusqu'a
+loss=0.00992 et **100% d'accuracy** sur les 8 exemples des le premier essai
+— aucun debug necessaire ici (le pooling+MLP est assez simple pour ne pas
+avoir de piege evident sur un jeu de 8 exemples). Voir courbe de loss:
+`figures/phase2_overfit_loss.png`. Les 8 predictions correspondent
+exactement aux 8 verites (triangle, sphere, disk, cigar, light, fireball,
+diamond, oval).
