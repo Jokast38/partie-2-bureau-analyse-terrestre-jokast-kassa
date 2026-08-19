@@ -1,6 +1,6 @@
-pandas==3.0.3
-numpy==2.5.1
-scikit-learn==1.9.0
-torch==2.12.1
-transformers==5.12.1
+pandas
+numpy
+scikit-learn
+torch
+transformers
 matplotlib

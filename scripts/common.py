@@ -16,8 +16,8 @@ COLS = [
 
 def load_raw(verbose=True):
     """Charge le CSV brut (sans en-tete). Certaines lignes ont un champ
-    'comments' mal echappe (virgule non protegee) -> on utilise l'engine
-    python avec on_bad_lines='warn' et on compte les lignes ignorees."""
+    'comments' mal echappe (virgule non protegee) -> engine python avec
+    on_bad_lines='warn', on compte les lignes ignorees."""
     import warnings, io, contextlib
     buf = io.StringIO()
     with contextlib.redirect_stderr(buf), warnings.catch_warnings(record=True) as w:
@@ -30,13 +30,13 @@ def load_raw(verbose=True):
 
 
 def parse_datetime(series):
-    """Parse la colonne datetime. Gere '24:00' (minuit du jour suivant dans
-    le format americain) en le remplacant par '00:00' et en ajoutant un jour."""
+    """Parse la colonne datetime. Gere '24:00' (minuit du jour suivant) en le
+    remplacant par '00:00' et en ajoutant un jour. errors='coerce' -> NaT compte,
+    jamais droppe silencieusement par l'appelant."""
     s = series.astype(str).str.strip()
     has_2400 = s.str.contains(" 24:00", regex=False)
     s_fixed = s.str.replace(" 24:00", " 00:00", regex=False)
     dt = pd.to_datetime(s_fixed, format="%m/%d/%Y %H:%M", errors="coerce")
-    # tenter un format generique pour les non-matches
     mask = dt.isna()
     if mask.any():
         dt.loc[mask] = pd.to_datetime(s_fixed[mask], errors="coerce")
