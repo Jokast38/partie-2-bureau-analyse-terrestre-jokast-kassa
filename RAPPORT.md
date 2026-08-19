@@ -532,3 +532,46 @@ qui differe entre les deux distributions).
   de 0.0709 pour les tetes reellement differentes.
 
 Figure (2 matrices d'attention cote a cote): `figures/phase13_multihead.png`.
+
+## Acte 4 - Emprunter un LLM pretrained
+
+### Phase 14 - DistilBERT sur la tache de l'Acte 2
+
+Script: `scripts/phase14_pretrained_llm.py`. Modele: **distilbert-base-uncased**
+(66M parametres, choisi car assez petit pour tourner sur CPU en temps
+raisonnable — alternative CPU-friendly a un vrai LLM de type Colab/GPU
+suggere par l'enonce). Donnees: texte masque de la Phase 8 (meme regle
+anti-raccourci), sous-echantillon reduit a **60 exemples/classe** (918
+train / 230 val, 20 classes) — plus petit que la Phase 3 car DistilBERT est
+nettement plus lourd que le petit MLP (chaque forward pass est ~450-750ms
+contre quelques ms pour le bag-of-embeddings). 2-3 epochs seulement, budget
+CPU oblige.
+
+**2 regimes testes**:
+
+| Regime | Params entrainables | % du total | Wall-clock (2 epochs) | Temps/step | Checkpoint | Accuracy |
+|---|---|---|---|---|---|---|
+| Backbone gele + tete lineaire | 15 380 | 0.02% | 53.2s | 458ms | 265.6 MB | **6.1%** |
+| Fine-tune partiel (2 dernieres couches degelees) | 14 191 124 | 21.38% | 86.0s | 741ms | 265.6 MB | **6.1%** |
+
+**Resultat honnete**: aucun des deux regimes ne bat la baseline "from
+scratch" de la Phase 8 (**13.2%**), et les deux sont a peine au-dessus du
+hasard (~5% pour 20 classes). Decision de documenter cet echec plutot que
+de l'ajuster a posteriori: la cause principale est le **budget
+d'entrainement tres reduit** (2-3 epochs sur a peine 918 exemples, contre
+25 epochs sur 5952 exemples pour le petit MLP de la Phase 3/8) — DistilBERT,
+malgre son pretraining sur du texte generique, a besoin de plus
+d'exemples/d'epochs pour adapter sa representation a un vocabulaire de
+niche (jargon d'observation d'OVNIs) que le petit modele appris entierement
+sur la tache. Le fine-tuning partiel n'apporte ici aucun gain mesurable
+malgre 14M de parametres entrainables en plus, ce qui suggere que le goulot
+d'etranglement est le nombre d'exemples/d'epochs, pas la capacite du modele.
+
+**Recommandation**: sur ce budget CPU tres contraint, **aucun des deux
+regimes DistilBERT n'est recommandable** face au petit MLP from-scratch de
+la Phase 8 (13.2%, entraine en quelques secondes). Un pretrained LLM
+resterait pertinent avec un budget d'entrainement nettement plus long
+(plus d'epochs, plus de donnees) ou en environnement GPU, ce qui sort du
+cadre de cet exercice en temps limite sur CPU.
+
+(Bonus LoRA non tente, faute de temps CPU disponible apres ce constat.)
