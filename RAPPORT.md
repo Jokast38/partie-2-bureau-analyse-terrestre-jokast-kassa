@@ -679,3 +679,46 @@ CPU limite — d'autant que le gain de latence attendu ne s'est pas
 materialise ici, ce qui reduit l'interet de continuer dans cette direction
 sans changer d'approche (ex: passer a un runtime d'inference optimise type
 ONNX Runtime, hors scope de cet exercice).
+
+### Phase 17 - Generation controlee au decodage (GPT-2, poids inchanges)
+
+Script: `scripts/phase17_generation.py`. Modele: **gpt2** (pretrained,
+CPU-friendly), prompt fixe: *"Witness report: I saw a strange object in the
+sky. It"*.
+
+**Preuve qu'aucun poids n'est modifie**: hash SHA-256 de l'ensemble des
+parametres du modele, calcule AVANT et APRES toutes les generations.
+Hash identique dans les deux cas (`6c12f993878ad39b...`) -> **confirme
+qu'aucun entrainement/fine-tuning n'a eu lieu**, seul le **decodage**
+(temperature/top_k/top_p) a ete manipule.
+
+**Grille de reglages testee** (5 points, temperature de 0.1 a 2.5):
+
+| Reglage | temperature | top_k | top_p | Observation |
+|---|---|---|---|---|
+| Extreme basse | 0.1 | 50 | 1.0 | **Repetitif**: boucle sur "I saw it in the sky." |
+| Basse | 0.4 | 50 | 0.9 | Repetitif mais moins extreme ("about the size of a small dog" x3) |
+| **Moyenne (choisie)** | 0.8 | 50 | 0.92 | Coherent, varie, plausible |
+| Haute | 1.3 | 0 | 1.0 | Debut de decrochage syntaxique |
+| Extreme haute | 2.5 | 0 | 1.0 | **Incoherent**: mots quasi-aleatoires ("Zionist spill Innova... amput MTV") |
+
+**2 echecs extremes confirmes**: repetitivite a basse temperature,
+incoherence a haute temperature — comportement attendu et documente.
+
+**Faux temoignage retenu** (reglage moyen): *"Witness report: I saw a
+strange object in the sky. It was a black object that had an appearance to
+the left of the sky. The object had a black hole on its face and it was so
+large that it could be seen on the ground."*
+
+**Test de tri aveugle (PROXY automatique — explicitement PAS un test
+humain, aucun humain disponible dans cet environnement)**: melange de 7
+commentaires reels + 3 generes (aux 3 temperatures basse/moyenne/haute),
+juge automatique = heuristique de chevauchement de 3-grammes avec un
+echantillon de 500 commentaires reels de reference (un texte dont peu de
+3-grammes apparaissent dans le corpus reel est classe "genere"). **Accuracy
+du proxy: 6/10** — a peine mieux que le hasard (5/10 attendu sur un
+classement binaire equilibre a l'aveugle), ce qui suggere que ce proxy
+n'est pas tres discriminant sur ce petit echantillon, mais suffisant pour
+illustrer la methode. Interpretation explicite: ce chiffre est indicatif,
+PAS une preuve statistique de detectabilite/indetectabilite reelle (n=10,
+pas de vrai juge humain).
