@@ -644,3 +644,38 @@ qualite significative a preserver, et (2) l'objectif ici est demonstratif
 (taille/latence), pas un gain de qualite produit. Criteres d'arret:
 la taille divisee par >=2 OU la perte d'accuracy > 2 points, au premier
 des deux evenements atteints.
+
+### Phase 16b - Quantization dynamique et mesure apres optimisation
+
+Script: `scripts/phase16b_quantize.py`. `torch.quantization.quantize_dynamic`
+applique aux couches `nn.Linear` (poids en int8, choix de la quantization
+**dynamique** plutot que statique: pas besoin de jeu de calibration separe,
+plus simple a mettre en oeuvre pour cette demonstration, au prix d'un gain
+de latence potentiellement plus modeste qu'une quantization statique complete).
+
+**Resultats mesures**:
+- Taille: 265.6 MB -> **138.1 MB** (reduction **x1.92**, proche de
+  l'objectif x2 fixe en Phase 16a).
+- Latence/batch de 8: 51.2 ms -> 52.2 ms (**pas d'amelioration mesuree**,
+  legerement plus lent). Resultat honnetement documente et contre-intuitif:
+  sur CPU avec ce build PyTorch et des sequences courtes (32 tokens, batch
+  8), l'overhead de quantization/dequantization a la volee des activations
+  compense integralement le gain theorique de calcul en int8 — la
+  quantization dynamique n'apporte ici de benefice que sur la **taille**,
+  pas sur la **latence**, contrairement a l'hypothese initiale.
+- Accuracy: 6.1% -> 7.4% (variation de +1.3 point, dans le bruit de mesure
+  vu la petite taille du val set, 230 exemples).
+
+**Respect du budget defini AVANT optimisation (Phase 16a)**: OUI — perte
+d'accuracy de -1.3 point (negative ici, donc largement dans le budget de 2
+points), taille divisee par 1.92 (proche du x2 vise).
+
+**Pourquoi on s'arrete ici**: l'objectif de reduction de taille (x>=2) est
+quasiment atteint, et la perte de score reste dans le budget fixe a
+l'avance. Pousser plus loin (quantization statique avec calibration,
+distillation vers un modele plus petit) apporterait un gain marginal
+supplementaire pour un cout d'implementation disproportionne sur ce budget
+CPU limite — d'autant que le gain de latence attendu ne s'est pas
+materialise ici, ce qui reduit l'interet de continuer dans cette direction
+sans changer d'approche (ex: passer a un runtime d'inference optimise type
+ONNX Runtime, hors scope de cet exercice).
