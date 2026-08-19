@@ -471,3 +471,39 @@ tokens, pas seulement a leur identite.
 
 Figure (2 matrices d'attention cote a cote, sans/avec encodage
 positionnel): `figures/phase11_positional_encoding.png`.
+
+### Phase 12 - Temps d'execution vs longueur de sequence
+
+Script: `scripts/phase12_timing.py`. Attention maison de la Phase 10,
+chronometree a T={32,64,128,256,512}, **mediane de 7 executions** par
+longueur (poids Q/K/V frais a chaque T, entrees aleatoires).
+
+| T | Taille matrice attention (T x T) | Temps median |
+|---|---|---|
+| 32 | 1 024 | 0.226 ms |
+| 64 | 4 096 | 0.275 ms |
+| 128 | 16 384 | 0.333 ms |
+| 256 | 65 536 | 0.450 ms |
+| 512 | 262 144 | 1.805 ms |
+
+**Passage a l'echelle quadratique**: le ratio temps(512)/temps(256) =
+**4.01**, quasi exactement `(512/256)^2 = 4` — signature nette du
+comportement O(T^2) attendu (le calcul `QK^T` produit une matrice T x T).
+L'ajustement log-log global donne un exposant de 0.67 (pas 2): decision
+documentee de ne pas cacher cet ecart — a petite echelle (T<=256), le temps
+mesure est domine par un **overhead fixe** (allocation tensorielle, appel
+Python, dispatch PyTorch) plutot que par le cout du calcul lui-meme, ce qui
+aplatit artificiellement la pente sur l'ensemble de la plage; le ratio local
+512/256 (=4.01) est une mesure plus fiable du regime asymptotique que la
+regression globale sur des tailles ou l'overhead domine encore.
+
+**Seuil d'impraticabilite**: sur ce CPU, le temps reste sous la
+milliseconde jusqu'a T=256, mais double la matrice a T=512 fait deja x4 le
+temps de calcul brut — extrapole naivement, T=8192 couterait environ
+`1.805ms * (8192/512)^2 ≈ 462 ms` par forward pass mono-tete, et la memoire
+de la matrice d'attention (T^2 float32) passerait de 1 Mo (T=512) a
+**256 Mo** (T=8192): au-dela de quelques milliers de tokens, l'attention
+"vanilla" devient rapidement impraticable en interactif sur CPU, aussi bien
+en temps qu'en memoire.
+
+Figure: `figures/phase12_timing.png`.
