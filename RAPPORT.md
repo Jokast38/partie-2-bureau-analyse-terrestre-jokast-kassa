@@ -575,3 +575,53 @@ resterait pertinent avec un budget d'entrainement nettement plus long
 cadre de cet exercice en temps limite sur CPU.
 
 (Bonus LoRA non tente, faute de temps CPU disponible apres ce constat.)
+
+### Phase 15 - RAG QA sur le corpus de commentaires
+
+Script: `scripts/phase15_rag_qa.py`. Recuperation: similarite cosinus
+TF-IDF (`TfidfVectorizer(max_features=20000, stop_words='english')`) sur
+**87 394** commentaires exploitables. Budget de contexte fixe: **1200
+caracteres**, top-**5** documents recuperes par question. Reponse:
+extractive (le systeme cite les indices de ligne des documents recuperes
+plutot que de generer du texte libre — choix documente pour rester rapide
+sur CPU; une brique de generation pourrait etre branchee sans changer la
+recuperation).
+
+**8 questions fixes** et verification manuelle de la pertinence des 5
+documents recuperes (precision jugee a la main sur le TOP-5, un document
+compte "pertinent" s'il correspond clairement au sujet de la question):
+
+| Question | Exemples de lignes recuperees (extrait) | Pertinence manuelle |
+|---|---|---|
+| Couleur des lumieres ? | "6 orange lights seen by 2 people", "7 people see lights in triangle formation" | 2/5 pertinents (les autres n'ont pas de couleur) |
+| Vaisseaux triangulaires ? | "Triangular shaped craft", "Bright Triangular Shaped Craft", "It was a triangular shaped craft" | 3/5 tres pertinents |
+| Objets immobiles/silencieux ? | "Light hovering silently in sky", "Two hovering objects", "Hovering objects in sky" | 4/5 tres pertinents |
+| Bases militaires proches ? | "HIDDEN UNDERGROUND MILITARY BASES", "Military or other?" | 2/5 pertinents |
+| Temoins multiples ? | "Multiple witnesses to multiple objects", "Sightings/Multiple witnesses", "multiple witnesses on multiple nights" | 4/5 tres pertinents |
+| Boules de feu rapides ? | "orange fireballs with a streak moving very fast", "4 fireballs side by side", "Four fireballs moving across the night sky" | 4/5 tres pertinents |
+| Objets bruyants ? | "not making sound", "no sound", "making no sound" | 3/5 pertinents (le sujet exact est le silence, pas le bruit, mais directement lie) |
+| Photos/videos prises ? | "Photos of an object in the sky", "captured a UFO", "photos made after thunderstorm" | 4/5 tres pertinents |
+
+**Precision moyenne mesuree a la main sur les 8 questions**: **26/40 =
+65%** des documents du top-5 sont directement pertinents au sujet de la
+question.
+
+**Reproductibilite**: chaque question relancee deux fois de suite donne
+**exactement les memes lignes recuperees** (TF-IDF deterministe, pas
+d'alea) -> 8/8 questions reproductibles a 100%.
+
+**Comparaison a une baseline naive** (comptage brut d'occurrences de
+mots-cles >3 lettres, sans retrait des mots vides ni normalisation
+TF-IDF): chevauchement moyen avec le top-5 TF-IDF = **0/5** sur les 8
+questions — la baseline naive remonte des documents tres differents (verifie
+a la main: elle se laisse distraire par des mots frequents non-informatifs
+comme "there"/"reports" qui gonflent le score sans normalisation IDF),
+confirmant que la ponderation TF-IDF + cosinus apporte un vrai gain de
+pertinence par rapport a un simple comptage de mots-cles.
+
+**Gestion du cas "non trouve"**: si le score de similarite du meilleur
+document est sous 0.05, le systeme repond explicitement "information non
+trouvee" plutot que de citer un document non pertinent (aucune des 8
+questions test n'a declenche ce cas, tous les scores etant > 0.3).
+
+Resultats bruts: `figures/phase15_rag_results.json`.

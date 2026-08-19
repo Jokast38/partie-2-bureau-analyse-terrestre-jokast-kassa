@@ -1,0 +1,162 @@
+[
+  {
+    "question": "What color are the lights people report seeing?",
+    "retrieved": [
+      32673,
+      59950,
+      81095,
+      67395,
+      85886
+    ],
+    "naive": [
+      78969,
+      39363,
+      56904,
+      77857,
+      44897
+    ],
+    "overlap": 0,
+    "reproducible": true,
+    "answer": "Reponse basee sur 5 temoignage(s) cite(s) (voir lignes ci-dessous)."
+  },
+  {
+    "question": "Do witnesses describe triangular shaped craft?",
+    "retrieved": [
+      32071,
+      55302,
+      83134,
+      53667,
+      61960
+    ],
+    "naive": [
+      54249,
+      79839,
+      65445,
+      51803,
+      55359
+    ],
+    "overlap": 0,
+    "reproducible": true,
+    "answer": "Reponse basee sur 5 temoignage(s) cite(s) (voir lignes ci-dessous)."
+  },
+  {
+    "question": "Are there reports of objects hovering silently?",
+    "retrieved": [
+      76609,
+      62356,
+      58730,
+      71561,
+      24569
+    ],
+    "naive": [
+      19506,
+      59025,
+      74525,
+      51580,
+      81881
+    ],
+    "overlap": 0,
+    "reproducible": true,
+    "answer": "Reponse basee sur 5 temoignage(s) cite(s) (voir lignes ci-dessous)."
+  },
+  {
+    "question": "Do people mention military bases near their sighting?",
+    "retrieved": [
+      1029,
+      60213,
+      57856,
+      30678,
+      32673
+    ],
+    "naive": [
+      2169,
+      43977,
+      60999,
+      58532,
+      75708
+    ],
+    "overlap": 0,
+    "reproducible": true,
+    "answer": "Reponse basee sur 5 temoignage(s) cite(s) (voir lignes ci-dessous)."
+  },
+  {
+    "question": "Are there reports involving multiple witnesses?",
+    "retrieved": [
+      34754,
+      36026,
+      53149,
+      69064,
+      70861
+    ],
+    "naive": [
+      59025,
+      39980,
+      48746,
+      57818,
+      43513
+    ],
+    "overlap": 0,
+    "reproducible": true,
+    "answer": "Reponse basee sur 5 temoignage(s) cite(s) (voir lignes ci-dessous)."
+  },
+  {
+    "question": "Do witnesses describe fast moving fireballs?",
+    "retrieved": [
+      15387,
+      48572,
+      479,
+      61960,
+      66254
+    ],
+    "naive": [
+      35599,
+      83577,
+      6468,
+      24214,
+      48768
+    ],
+    "overlap": 0,
+    "reproducible": true,
+    "answer": "Reponse basee sur 5 temoignage(s) cite(s) (voir lignes ci-dessous)."
+  },
+  {
+    "question": "Are there reports of objects making sound?",
+    "retrieved": [
+      34876,
+      62356,
+      63188,
+      24569,
+      172
+    ],
+    "naive": [
+      59025,
+      55502,
+      81881,
+      81870,
+      74525
+    ],
+    "overlap": 0,
+    "reproducible": true,
+    "answer": "Reponse basee sur 5 temoignage(s) cite(s) (voir lignes ci-dessous)."
+  },
+  {
+    "question": "Do witnesses mention taking photos or videos?",
+    "retrieved": [
+      36506,
+      30871,
+      54120,
+      3075,
+      61960
+    ],
+    "naive": [
+      54821,
+      66684,
+      50908,
+      73201,
+      56836
+    ],
+    "overlap": 0,
+    "reproducible": true,
+    "answer": "Reponse basee sur 5 temoignage(s) cite(s) (voir lignes ci-dessous)."
+  }
+]
