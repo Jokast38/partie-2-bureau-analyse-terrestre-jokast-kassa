@@ -66,3 +66,53 @@ Top 10 des jours les plus actifs (voir `figures/phase0_top10_jours.csv`):
 Figure: `figures/phase0_volume_annuel.png` (volume par annee, 1990-2014).
 Table: `figures/phase0_top10_jours.csv`.
 
+### Phase 1 - Ce que les chiffres ne disent pas (narratif)
+
+**1. Ce que montre vraiment le chiffre du 4 juillet.** Le 4 juillet est a la
+fois le jour le plus actif de toute la periode 1990-2014 (206 relevés en
+2010, rang 1/7663) ET represente 1218 relevés sur 25 ans, avec 6 des 10
+plus grosses journees de l'historique. Le chiffre brut suggere "le 4 juillet
+declenche des observations d'ovnis". Mais au moins trois explications
+alternatives sont aussi credibles, sinon plus:
+  - **Feux d'artifice**: le 4 juillet (fete nationale americaine) est
+    precisement le jour ou des millions de personnes tirent des feux
+    d'artifice le soir, qui ressemblent de loin a des lumieres mobiles
+    inexpliquees dans le ciel. Le pic n'est peut-etre pas un pic
+    d'observations d'OVNIs mais un pic d'observations de feux d'artifice
+    mal identifies.
+  - **Biais d'exposition**: ce soir-la, bien plus de gens qu'a l'ordinaire
+    regardent le ciel (pour voir les feux d'artifice officiels), ce qui
+    mecaniquement augmente la probabilite qu'un phenomene rare (avion,
+    satellite, ballon, etc.) soit remarque et signale, independamment de
+    toute variation reelle du nombre de phenomenes.
+  - **Biais de memoire/saisie**: une date symbolique et facile a retenir
+    peut favoriser des signalements a retardement ("je crois que c'etait
+    vers le 4 juillet") ou des doublons narratifs inspires par les media,
+    gonflant artificiellement le comptage sans hausse reelle des
+    observations physiques.
+
+**2. Trois commentaires reels qui montrent ce que le comptage brut ne
+revele pas** (extraits verbatim de la colonne `comments`):
+
+1. *"I saw a triangular shaped craft with bright lights hovering near the
+   405 freeway in Bellevue/Kirkland on June 15th, 2008 at 12:30 am."*
+2. *"Orangey spheres over the north end of glenn miller park in Richmond,
+   Indiana."*
+3. *"Red glowing, pulsating orbs flying low over Marina Del Rey. One
+   emitted a 'search light' & they all disappeared into depth..."*
+
+Le comptage brut par jour/mois/lieu ne dit rien de la **forme** rapportee
+(triangle, sphere, orbe...), du **contexte** (autoroute, parc, front de
+mer), ni de la **richesse descriptive** (lumieres clignotantes, faisceau
+lumineux, disparition). C'est exactement cette information textuelle,
+invisible dans les agregats de la Phase 0, que l'Acte 2 va tenter
+d'exploiter automatiquement.
+
+**3. Cadrage de l'Acte 2.** Tache de machine learning: **classification de
+texte**. Entree: le champ `comments` (texte libre en anglais decrivant
+l'observation). Sortie: la classe `shape` parmi un nombre restreint de
+formes (apres nettoyage des valeurs nulles, doublons et categories poubelle
+comme `unknown`/`other`, cf Phase 3). Objectif: verifier si le texte
+descriptif seul permet de retrouver, au moins partiellement, la forme
+rapportee par le temoin — un signal que les statistiques agregees de la
+Phase 0 ne peuvent pas capturer.
