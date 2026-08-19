@@ -299,3 +299,50 @@ est simplement plus stricte.
   pas totalement le bag-of-embeddings+MLP sur ce petit sous-echantillon.
 
 Figure (courbes train/val, avec et sans residuel): `figures/phase6_conv_curves.png`.
+
+### Phase 7 - Batch size = 4
+
+Script: `scripts/phase7_batchsize4.py`. Deux variantes du meme MLP (Phase 3):
+`ModelBN` (BatchNorm1d) et `ModelLN` (LayerNorm, seule difference).
+
+**Resultats bruts** (accuracy finale, `model.eval()` donc statistiques
+figees pour BatchNorm):
+- BatchNorm batch=64: 31.0%
+- BatchNorm batch=4: 36.8%
+- LayerNorm batch=4: 32.3%
+- LayerNorm batch=64: 32.8%
+
+**Decision/observation honnete**: l'accuracy finale seule NE MONTRE PAS de
+casse nette pour BatchNorm a batch=4 (elle est meme legerement superieure) —
+ce n'est visible que sur les courbes de val loss
+(`figures/phase7_batchsize4.png`). Le vrai phenomene observe est different
+de l'hypothese initiale ("normalisation degenere") : a batch=4, il y a
+**1488 pas de gradient par epoch au lieu de 93** (16x plus de mises a jour
+par epoch), donc le modele **overfit beaucoup plus vite** pour un meme
+nombre d'epochs — la val loss de LayerNorm/batch=4 monte a 6.7 des l'epoch
+14 contre 3.4 pour batch=64. BatchNorm a batch=4 montre en plus une
+oscillation visible (dents de scie entre epoch 9 et 13) absente a batch=64,
+signature typique de statistiques de batch bruitees, mais qui ne se traduit
+pas forcement par une accuracy finale pire sur ce dataset precis.
+
+**Fix applique (modification du MODELE, pas du batch)**: remplacement de
+`nn.BatchNorm1d` par `nn.LayerNorm` — LayerNorm normalise chaque exemple
+individuellement (moyenne/variance sur les features, pas sur le batch),
+donc **invariant au batch_size** par construction; l'oscillation
+caracteristique de BatchNorm/batch=4 disparait avec LayerNorm.
+
+**Phrase sur la dependance au batch**: BatchNorm couple les exemples d'un
+meme batch entre eux via ses statistiques -> son comportement (train ET
+eval, via `running_mean`/`running_var`) depend du batch_size utilise a
+l'entrainement; LayerNorm ne couple jamais les exemples entre eux -> son
+comportement est independant du batch_size.
+
+**Peut-on predire en batch_size=1 avec l'ancien modele BatchNorm ?** Oui,
+techniquement : en mode `eval()`, BatchNorm utilise les statistiques
+globales (`running_mean`/`running_var`) accumulees pendant l'entrainement,
+pas celles du batch courant, donc l'inference batch=1 fonctionne sans
+erreur. Mais si ces statistiques ont ete accumulees sur des mini-batchs de
+taille 4 tres bruites, elles seront elles-memes de moins bonne qualite,
+et les predictions en batch=1 en heriteront indirectement.
+
+Figure: `figures/phase7_batchsize4.png`.
