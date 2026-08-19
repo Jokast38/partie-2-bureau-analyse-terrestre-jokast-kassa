@@ -42,3 +42,22 @@ def parse_datetime(series):
         dt.loc[mask] = pd.to_datetime(s_fixed[mask], errors="coerce")
     dt.loc[has_2400 & dt.notna()] = dt.loc[has_2400 & dt.notna()] + pd.Timedelta(days=1)
     return dt
+
+
+def build_phase3_dataset(max_per_class=400, seed=0):
+    """Reconstruit exactement le dataset nettoye + sous-echantillonne de la
+    Phase 3 (memes regles), pour reutilisation dans les phases suivantes."""
+    import pandas as pd
+    df = load_raw(verbose=False)
+    df = df.dropna(subset=["shape"]).copy()
+    df = df[~df["shape"].isin(["unknown", "other"])]
+    df["shape"] = df["shape"].replace({"round": "circle", "changed": "changing"})
+    df["comments"] = df["comments"].astype(str)
+    df = df[df["comments"].str.strip().str.len() > 0]
+    df = df[df["comments"] != "nan"]
+    counts = df["shape"].value_counts()
+    rare = counts[counts < 5].index.tolist()
+    df = df[~df["shape"].isin(rare)]
+    parts = [g.sample(min(len(g), max_per_class), random_state=seed) for _, g in df.groupby("shape")]
+    df_sub = pd.concat(parts, ignore_index=True)
+    return df_sub

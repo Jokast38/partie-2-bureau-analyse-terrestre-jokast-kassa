@@ -186,3 +186,38 @@ converger vers un espace semantique aussi discriminant.
 Courbes train/val loss du modele PyTorch: `figures/phase3_loss_curves.png`
 (pas de divergence marquee train/val -> peu d'overfitting a cette echelle,
 coherent avec un modele encore sous-parametrise pour la tache).
+
+### Phase 4 - Casser le modele de 3 facons
+
+Script: `scripts/phase4_break_it_3_ways.py`. Chaque bug est provoque sur une
+copie fraiche du modele (memes poids initiaux via seed), puis on revient a
+l'entrainement sain pour le bug suivant (aucun etat partage entre les 3 experiences).
+
+**Bug 1 - mismatch train/eval (dropout actif a l'evaluation)**: en oubliant
+`model.eval()` avant de calculer la loss de validation, le Dropout(0.5)
+reste actif pendant l'eval. Signature: deux passes d'evaluation successives
+sur les MEMES donnees, sans reentrainer, donnent des loss differentes
+(2.7195 vs 2.6686 en mode train, contre une loss stable de 2.3982 en mode
+eval). Test <1 min: relancer l'eval deux fois de suite; une variation
+signale un module stochastique (Dropout/BatchNorm) encore actif.
+
+**Bug 2 - loss train descend mais accuracy pire que le hasard (bug
+d'indexation)**: l'entrainement est sain (loss train 2.08, normal), mais un
+decalage d'index de 1 sur les labels de validation (`(y+1) % n_classes`,
+bug d'alignement realiste avec un LabelEncoder mal synchronise) donne une
+accuracy val de **3.8%, sous le hasard (5.0%)**, alors que la meme
+prediction avec les vrais labels donne 34.8%. Test <1 min: verifier
+manuellement l'alignement predictions/labels sur 3-4 exemples suffit a
+detecter le decalage — la loss train seule ne suffit jamais a juger un
+modele.
+
+**Bug 3 - la loss plafonne pour toujours (learning rate 250x trop grand)**:
+lr=0.5 au lieu de 0.002 (Adam). La loss oscille violemment les premieres
+epochs (jusqu'a >60) puis se stabilise durablement pres de **ln(20)=2.996**,
+la loss theorique d'un modele qui devine au hasard — le modele n'apprend
+plus rien, il oscille autour d'un minimum degenere. Test <1 min: comparer la
+loss stagnante a `ln(n_classes)`; une convergence exacte vers cette valeur
+signale un LR trop eleve (poids qui divergent/oscillent au lieu de
+converger), pas un probleme de donnees.
+
+Figure (3 sous-graphes, un par bug): `figures/phase4_three_bugs.png`.
