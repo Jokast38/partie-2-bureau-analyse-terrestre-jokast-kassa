@@ -448,3 +448,26 @@ supervisee (ou un pretraining), pas de la seule architecture. La mecanique
 (calcul, normalisation, formes) est neanmoins prouvee correcte.
 
 Figure: `figures/phase10_attention_matrix.png` (matrice 14x14 labellisee).
+
+### Phase 11 - Equivariance a la permutation + encodage positionnel
+
+Script: `scripts/phase11_permutation_and_positional.py`. Meme phrase et
+memes poids Q/K/V que la Phase 10.
+
+**Sans encodage positionnel**: on permute les tokens en entree, on relance
+exactement le meme code d'attention, puis on **depermute** la sortie pour
+la comparer a la sortie originale. Difference maximale: **0.00000003**
+(~0, aux erreurs d'arrondi flottant pres) -> l'attention est bien
+**equivariante a la permutation** : melanger les tokens ne fait que
+melanger les sorties dans le meme ordre, sans changer leur valeur.
+
+**Avec encodage positionnel** (sinusoidal, `sin`/`cos` de frequences
+decroissantes, ajoute aux embeddings AVANT l'attention, sans toucher au
+mecanisme d'attention lui-meme): meme experience de permutation+depermutation
+-> difference maximale **0.1185**, nettement non-nulle. La sensibilite a la
+permutation passe donc de **0 a 0.1185**: preuve directe que l'encodage
+positionnel casse l'equivariance et rend le modele sensible a l'ORDRE des
+tokens, pas seulement a leur identite.
+
+Figure (2 matrices d'attention cote a cote, sans/avec encodage
+positionnel): `figures/phase11_positional_encoding.png`.
