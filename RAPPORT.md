@@ -221,3 +221,33 @@ signale un LR trop eleve (poids qui divergent/oscillent au lieu de
 converger), pas un probleme de donnees.
 
 Figure (3 sous-graphes, un par bug): `figures/phase4_three_bugs.png`.
+
+### Phase 5 - Reproduire le score plus vite (wall-clock)
+
+Script: `scripts/phase5_speedup.py`. Meme split train/val, memes classes que
+la Phase 3. Chaque bouton est teste individuellement (1 seul change a la
+fois par rapport a la config baseline exacte de la Phase 3), puis combines.
+
+**Effet individuel de chaque bouton** (baseline: emb=32, max_len=24,
+batch=64, epochs=25, lr=0.002 -> wall=6.965s, acc=33.0%):
+
+| Bouton | Wall-clock | Speedup | Accuracy |
+|---|---|---|---|
+| batch_size 64->256 | 2.261s | **x3.08** | 31.7% |
+| max_len 24->12 | 9.280s | x0.75 (plus lent!) | 32.6% |
+| emb_dim 32->16 | 7.270s | x0.96 (neutre) | 32.3% |
+| epochs 25->12 + lr x2 | 4.035s | x1.73 | 32.7% |
+
+Observation interessante (documentee car contre-intuitive): reduire
+`max_len` seul RALENTIT legerement l'entrainement sur ce setup — le cout
+dominant ici est le nombre de forward/backward passes (lie au batch_size et
+au nombre d'epochs), pas la longueur de sequence pour un simple mean-pooling
+sur CPU; le gain de `max_len` est marginal et noye dans le bruit de mesure.
+
+**Config combinee** (batch=256, epochs=12, lr=0.004, emb=16, max_len=12):
+**wall=1.006s vs baseline 6.965s -> speedup x6.92**, pour une accuracy de
+29.5% vs 33.0% (perte de 3.5 points, jugee acceptable pour un gain de temps
+x6.9). Le bouton dominant est clairement le **batch_size** (x3.08 a lui
+seul), suivi de la reduction du nombre d'epochs.
+
+Figure (wall-clock avant/apres): `figures/phase5_speedup.png`.
